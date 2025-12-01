@@ -159,15 +159,16 @@ const TaskCard = ({ task, index }: Props) => {
                         }}
                         className={`
                           w-full flex items-center gap-3 px-3 py-2 rounded-lg mb-1
-                          hover:bg-white/5 transition-all text-left
-                          ${task.priority === p ? 'bg-brand/10 border border-brand/30' : 'border border-transparent'}
+                          hover:bg-white/5 transition-colors
+                          ${task.priority === p ? 'bg-white/10' : ''}
                         `}
                       >
-                        <div className={`
-                          w-2 h-2 rounded-full
-                          ${p === 'Alto' ? 'bg-red-500 shadow-[0_0_5px_rgba(239,68,68,0.5)]' : p === 'Medio' ? 'bg-yellow-500 shadow-[0_0_5px_rgba(234,179,8,0.5)]' : 'bg-green-500 shadow-[0_0_5px_rgba(34,197,94,0.5)]'}
-                        `} />
-                        <span className="text-sm text-text-primary font-medium flex-1">
+                        <div className={`w-2 h-2 rounded-full ${
+                          p === 'Alto' ? 'bg-red-500' :
+                          p === 'Medio' ? 'bg-yellow-500' :
+                          'bg-green-500'
+                        }`} />
+                        <span className="text-sm text-text-secondary">
                           {p === 'Alto' ? 'Alta' : p === 'Medio' ? 'Media' : 'Baja'}
                         </span>
                       </button>
@@ -178,21 +179,20 @@ const TaskCard = ({ task, index }: Props) => {
             </div>
           )}
 
-          {/* Main Content */}
-          <div className="mt-1 ml-6 mb-8">
-            <p className="text-base font-medium text-text-primary leading-relaxed break-words">
-              {task.content}
-            </p>
-          </div>
-
-          {/* Assignee Avatar */}
+          {/* Assignee Avatar - Top Right */}
           {assignee && (
-            <div className="absolute bottom-3 left-3" title={`Asignado a: ${assignee.email}`}>
-              <div className="w-6 h-6 rounded-full bg-brand/20 border border-brand flex items-center justify-center text-xs text-brand-light font-bold">
-                {assignee.email.substring(0, 2).toUpperCase()}
-              </div>
+            <div 
+              className="absolute top-3 right-3 w-8 h-8 rounded-full bg-brand/20 border border-brand/50 flex items-center justify-center text-xs font-bold text-brand"
+              title={`Asignado a: ${assignee.email}`}
+            >
+              {assignee.email.substring(0, 2).toUpperCase()}
             </div>
           )}
+
+          {/* Content */}
+          <div className="mt-8 mb-8 text-sm text-text-primary whitespace-pre-wrap font-sans leading-relaxed">
+            {task.content}
+          </div>
 
           {/* Footer: Timestamp & Delete Button */}
           <div className="absolute bottom-3 right-3 flex items-center gap-3">

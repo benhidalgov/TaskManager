@@ -15,13 +15,21 @@ export default function TaskDetailModal() {
     fetchComments,
     addComment,
     deleteComment,
-    profiles
+    profiles,
+    tags,
+    fetchTags,
+    createTag,
+    addTagToTask,
+    removeTagFromTask
   } = useKanbanStore();
 
   const task = tasks.find(t => t.id === activeTaskId);
   const [description, setDescription] = useState('');
   const [newSubtask, setNewSubtask] = useState('');
   const [newComment, setNewComment] = useState('');
+  const [showTagMenu, setShowTagMenu] = useState(false);
+  const [newTagName, setNewTagName] = useState('');
+  const [newTagColor, setNewTagColor] = useState('#3B82F6'); // Default blue
   const [activeTab, setActiveTab] = useState<'details' | 'comments'>('details');
 
   useEffect(() => {
@@ -29,6 +37,7 @@ export default function TaskDetailModal() {
       setDescription(task.description || '');
       fetchSubtasks(task.id);
       fetchComments(task.id);
+      fetchTags();
     }
   }, [task?.id]);
 
@@ -58,6 +67,22 @@ export default function TaskDetailModal() {
     return profile ? profile.email.split('@')[0] : 'Unknown';
   };
 
+  const handleCreateTag = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newTagName.trim()) return;
+    await createTag(newTagName, newTagColor);
+    setNewTagName('');
+    // Optionally auto-assign the new tag? Let's keep it simple for now.
+  };
+
+  const toggleTag = (tagId: string) => {
+    if (task.tags?.some(t => t.id === tagId)) {
+      removeTagFromTask(task.id, tagId);
+    } else {
+      addTagToTask(task.id, tagId);
+    }
+  };
+
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm">
       <div className="bg-dark-card w-full max-w-2xl rounded-2xl border border-dark-border shadow-2xl flex flex-col max-h-[90vh] animate-in fade-in zoom-in duration-200">
@@ -78,6 +103,93 @@ export default function TaskDetailModal() {
               </span>
             </div>
             <h2 className="text-xl font-bold text-white">{task.content}</h2>
+            
+            {/* Tags Display */}
+            <div className="flex flex-wrap gap-2 mt-3">
+              {task.tags?.map(tag => (
+                <span 
+                  key={tag.id} 
+                  className="px-2 py-1 rounded text-xs font-medium text-white flex items-center gap-1"
+                  style={{ backgroundColor: tag.color }}
+                >
+                  {tag.name}
+                  <button 
+                    onClick={() => removeTagFromTask(task.id, tag.id)}
+                    className="hover:text-white/80"
+                  >
+                    ×
+                  </button>
+                </span>
+              ))}
+              <div className="relative">
+                <button
+                  onClick={() => setShowTagMenu(!showTagMenu)}
+                  className="px-2 py-1 rounded text-xs font-medium border border-dashed border-text-tertiary text-text-tertiary hover:text-white hover:border-white transition-colors flex items-center gap-1"
+                >
+                  + Tag
+                </button>
+                
+                {/* Tag Menu Popover */}
+                {showTagMenu && (
+                  <div className="absolute top-full left-0 mt-2 w-64 bg-dark-card border border-dark-border rounded-xl shadow-xl z-50 p-4 animate-in fade-in zoom-in-95 duration-200">
+                    <div className="flex justify-between items-center mb-3">
+                      <h3 className="text-sm font-bold text-white">Etiquetas</h3>
+                      <button onClick={() => setShowTagMenu(false)} className="text-text-tertiary hover:text-white">✕</button>
+                    </div>
+                    
+                    <div className="space-y-2 max-h-48 overflow-y-auto custom-scrollbar mb-4">
+                      {tags.map(tag => (
+                        <button
+                          key={tag.id}
+                          onClick={() => toggleTag(tag.id)}
+                          className={`w-full text-left px-2 py-1.5 rounded text-sm flex items-center justify-between group hover:bg-dark-surface transition-colors ${
+                            task.tags?.some(t => t.id === tag.id) ? 'bg-dark-surface' : ''
+                          }`}
+                        >
+                          <div className="flex items-center gap-2">
+                            <div className="w-3 h-3 rounded-full" style={{ backgroundColor: tag.color }} />
+                            <span className="text-text-primary group-hover:text-white">{tag.name}</span>
+                          </div>
+                          {task.tags?.some(t => t.id === tag.id) && (
+                            <svg className="w-4 h-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                              <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                            </svg>
+                          )}
+                        </button>
+                      ))}
+                      {tags.length === 0 && (
+                        <p className="text-xs text-text-tertiary text-center py-2">No hay etiquetas creadas</p>
+                      )}
+                    </div>
+
+                    <form onSubmit={handleCreateTag} className="border-t border-dark-border pt-3 space-y-2">
+                      <input
+                        type="text"
+                        value={newTagName}
+                        onChange={(e) => setNewTagName(e.target.value)}
+                        placeholder="Nueva etiqueta..."
+                        className="w-full bg-dark-surface border border-dark-border rounded-lg px-2 py-1.5 text-sm text-text-primary focus:border-brand outline-none"
+                      />
+                      <div className="flex gap-2">
+                        <input
+                          type="color"
+                          value={newTagColor}
+                          onChange={(e) => setNewTagColor(e.target.value)}
+                          className="w-8 h-8 rounded cursor-pointer bg-transparent border-none"
+                        />
+                        <button
+                          type="submit"
+                          disabled={!newTagName.trim()}
+                          className="flex-1 bg-brand/10 text-brand border border-brand/20 rounded-lg text-xs font-bold hover:bg-brand hover:text-white transition-all disabled:opacity-50"
+                        >
+                          Crear
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                )}
+              </div>
+            </div>
           </div>
           <button 
             onClick={() => setActiveTask(null)}

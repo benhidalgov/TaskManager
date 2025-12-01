@@ -18,29 +18,10 @@ export interface Comment {
     createdAt: string;
 }
 
-export interface Task {
-    id: Id;
-    columnId: Id;
-    content: string;
-    priority?: Priority;
-    assigneeId?: string;
-    description?: string;
-    dueDate?: string;
-    subtasks?: Subtask[];
-    comments?: Comment[];
-    createdAt?: string;
-    updatedAt?: string;
-}
-
-export interface Column {
-    id: Id;
-    title: string;
-}
-
-export interface Profile {
+export interface Tag {
     id: string;
-    email: string;
-    role: 'admin' | 'user';
+    name: string;
+    color: string;
 }
 
 export type ToastType = 'success' | 'error' | 'info';

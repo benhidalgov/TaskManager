@@ -1,10 +1,11 @@
 import { create } from "zustand";
 import { supabase } from "./supabase";
-import type { Column, Task, Id, Toast, Priority, Profile, Subtask, Comment } from "./types";
+import type { Column, Task, Id, Toast, Priority, Profile, Subtask, Comment, Tag } from "./types";
 
 interface KanbanState {
   columns: Column[];
   tasks: Task[];
+  tags: Tag[];
   profiles: Profile[];
   isLoading: boolean;
   activeTaskId: Id | null;
@@ -39,6 +40,13 @@ interface KanbanState {
   fetchComments: (taskId: Id) => Promise<void>;
   addComment: (taskId: Id, content: string) => Promise<void>;
   deleteComment: (commentId: string) => Promise<void>;
+
+  // Tags
+  fetchTags: () => Promise<void>;
+  createTag: (name: string, color: string) => Promise<void>;
+  deleteTag: (tagId: string) => Promise<void>;
+  addTagToTask: (taskId: Id, tagId: string) => Promise<void>;
+  removeTagFromTask: (taskId: Id, tagId: string) => Promise<void>;
 }
 
 export const useKanbanStore = create<KanbanState>((set, get) => ({
@@ -48,6 +56,7 @@ export const useKanbanStore = create<KanbanState>((set, get) => ({
     { id: "col-3", title: "Terminado" },
   ],
   tasks: [],
+  tags: [],
   profiles: [],
   isLoading: false,
   activeTaskId: null,
@@ -90,9 +99,21 @@ export const useKanbanStore = create<KanbanState>((set, get) => ({
       updatedAt: t.updated_at,
       description: t.description,
       dueDate: t.due_date,
+      tags: [], // Initialize empty, will be populated if we fetch them
     }));
 
     set({ tasks: mappedTasks, isLoading: false });
+
+    // Fetch tags for tasks (simplified: fetching all task_tags)
+    const { data: taskTags } = await supabase.from('task_tags').select('task_id, tags(*)');
+    if (taskTags) {
+      set(state => ({
+        tasks: state.tasks.map(t => {
+          const tags = taskTags.filter((tt: any) => tt.task_id === t.id).map((tt: any) => tt.tags);
+          return { ...t, tags };
+        })
+      }));
+    }
   },
 
   // 2. Agregar Tarea
@@ -461,6 +482,70 @@ export const useKanbanStore = create<KanbanState>((set, get) => ({
     }));
 
     await supabase.from("comments").delete().eq("id", commentId);
+  },
+
+  // 11. Tags
+  fetchTags: async () => {
+    const { data } = await supabase.from("tags").select("*").order("name");
+    if (data) {
+      set({ tags: data });
+    }
+  },
+
+  createTag: async (name, color) => {
+    const tempId = crypto.randomUUID();
+    const newTag: Tag = { id: tempId, name, color };
+
+    set(state => ({ tags: [...state.tags, newTag] }));
+
+    const { data, error } = await supabase.from("tags").insert({ name, color }).select().single();
+
+    if (error) {
+      get().addToast('error', 'Error creando etiqueta');
+      set(state => ({ tags: state.tags.filter(t => t.id !== tempId) }));
+    } else if (data) {
+      set(state => ({ tags: state.tags.map(t => t.id === tempId ? data : t) }));
+    }
+  },
+
+  deleteTag: async (tagId) => {
+    set(state => ({ tags: state.tags.filter(t => t.id !== tagId) }));
+    await supabase.from("tags").delete().eq("id", tagId);
+  },
+
+  addTagToTask: async (taskId, tagId) => {
+    const tag = get().tags.find(t => t.id === tagId);
+    if (!tag) return;
+
+    set(state => ({
+      tasks: state.tasks.map(t => t.id === taskId ? {
+        ...t,
+        tags: [...(t.tags || []), tag]
+      } : t)
+    }));
+
+    const { error } = await supabase.from("task_tags").insert({ task_id: taskId, tag_id: tagId });
+    if (error) {
+      get().addToast('error', 'Error asignando etiqueta');
+      // Rollback
+      set(state => ({
+        tasks: state.tasks.map(t => t.id === taskId ? {
+          ...t,
+          tags: t.tags?.filter(t => t.id !== tagId)
+        } : t)
+      }));
+    }
+  },
+
+  removeTagFromTask: async (taskId, tagId) => {
+    set(state => ({
+      tasks: state.tasks.map(t => t.id === taskId ? {
+        ...t,
+        tags: t.tags?.filter(t => t.id !== tagId)
+      } : t)
+    }));
+
+    await supabase.from("task_tags").delete().match({ task_id: taskId, tag_id: tagId });
   },
 
 }));

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 // Importación corregida: DragDropContext es valor, DropResult es tipo
 import { DragDropContext, type DropResult } from "@hello-pangea/dnd"; 
+import type { Column as ColumnType, Id, Task, Tag } from "./types";
 import { useKanbanStore } from "./store";
 import Column from "./componentes/Column"; 
 import Login from "./componentes/login";
@@ -15,6 +16,8 @@ function App() {
   const [session, setSession] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [priorityFilter, setPriorityFilter] = useState("all");
 
   const isAdmin = session && profiles.find(p => p.email === session.user.email)?.role === 'admin';
 
@@ -145,6 +148,8 @@ function App() {
                   </span>
                 </div>
               </div>
+
+
             </div>
 
 
@@ -163,6 +168,37 @@ function App() {
 
             {/* Right: User & Mobile Action */}
             <div className="flex items-center gap-6">
+              {/* Search & Filter */}
+              <div className="hidden xl:flex items-center gap-3 border-r border-dark-border/50 pr-6 mr-2">
+                <div className="relative group">
+                  <svg className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-text-tertiary group-focus-within:text-brand transition-colors" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                  </svg>
+                  <input 
+                    type="text"
+                    placeholder="Buscar tareas o etiquetas..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="bg-dark-surface border border-dark-border rounded-xl pl-9 pr-4 py-2 text-sm text-text-primary focus:border-brand outline-none w-48 transition-all focus:w-64 placeholder:text-text-tertiary"
+                  />
+                </div>
+                
+                <div className="relative">
+                  <select
+                    value={priorityFilter}
+                    onChange={(e) => setPriorityFilter(e.target.value)}
+                    className="appearance-none bg-dark-surface border border-dark-border rounded-xl pl-4 pr-10 py-2 text-sm text-text-primary focus:border-brand outline-none cursor-pointer hover:border-brand/50 transition-colors"
+                  >
+                    <option value="all">Todas las prioridades</option>
+                    <option value="Alto">Alta Prioridad</option>
+                    <option value="Medio">Media Prioridad</option>
+                    <option value="Bajo">Baja Prioridad</option>
+                  </select>
+                  <svg className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+                </div>
+              </div>
               {/* Admin Toggle */}
               {isAdmin && (
                 <button
@@ -227,7 +263,12 @@ function App() {
                 <Column
                   key={col.id}
                   column={col}
-                  tasks={tasks.filter((t) => t.columnId === col.id)}
+                  tasks={tasks.filter((t) => {
+                    const matchesSearch = t.content.toLowerCase().includes(searchQuery.toLowerCase()) || 
+                                          t.tags?.some((tag: Tag) => tag.name.toLowerCase().includes(searchQuery.toLowerCase()));
+                    const matchesPriority = priorityFilter === "all" || t.priority === priorityFilter;
+                    return t.columnId === col.id && matchesSearch && matchesPriority;
+                  })}
                 />
               ))}
             </div>
