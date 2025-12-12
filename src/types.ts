@@ -24,6 +24,32 @@ export interface Tag {
     color: string;
 }
 
+export interface Task {
+    id: Id;
+    columnId: Id;
+    content: string;
+    priority?: Priority;
+    assigneeId?: string;
+    description?: string;
+    dueDate?: string;
+    subtasks?: Subtask[];
+    comments?: Comment[];
+    tags?: Tag[];
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface Column {
+    id: Id;
+    title: string;
+}
+
+export interface Profile {
+    id: string;
+    email: string;
+    role?: string;
+}
+
 export type ToastType = 'success' | 'error' | 'info';
 
 export interface Toast {

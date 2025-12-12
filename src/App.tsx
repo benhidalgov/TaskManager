@@ -12,12 +12,14 @@ import TaskDetailModal from "./componentes/TaskDetailModal";
 import { supabase } from "./supabase";
 
 function App() {
-  const { columns, tasks, moveTask, fetchTasks, fetchProfiles, profiles } = useKanbanStore();
+  const { columns, tasks, moveTask, fetchTasks, fetchProfiles, profiles, tags, fetchTags } = useKanbanStore();
   const [session, setSession] = useState<any>(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [showAdminPanel, setShowAdminPanel] = useState(false);
   const [searchQuery, setSearchQuery] = useState("");
   const [priorityFilter, setPriorityFilter] = useState("all");
+  const [selectedTags, setSelectedTags] = useState<string[]>([]);
+  const [showTagFilter, setShowTagFilter] = useState(false);
 
   const isAdmin = session && profiles.find(p => p.email === session.user.email)?.role === 'admin';
 
@@ -29,6 +31,7 @@ function App() {
       if (session) {
         fetchTasks();
         fetchProfiles();
+        fetchTags();
       }
     });
 
@@ -39,6 +42,7 @@ function App() {
       if (session) {
         fetchTasks();
         fetchProfiles();
+        fetchTags();
       }
     });
 
@@ -198,6 +202,77 @@ function App() {
                     <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
                   </svg>
                 </div>
+
+                {/* Tag Filter */}
+                <div className="relative">
+                  <button
+                    onClick={() => setShowTagFilter(!showTagFilter)}
+                    className="appearance-none bg-dark-surface border border-dark-border rounded-xl pl-4 pr-10 py-2 text-sm text-text-primary hover:border-brand/50 outline-none cursor-pointer transition-colors flex items-center gap-2"
+                  >
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A1.994 1.994 0 013 12V7a4 4 0 014-4z" />
+                    </svg>
+                    <span>{selectedTags.length > 0 ? `${selectedTags.length} etiqueta${selectedTags.length > 1 ? 's' : ''}` : 'Etiquetas'}</span>
+                  </button>
+                  <svg className="w-4 h-4 absolute right-3 top-1/2 -translate-y-1/2 text-text-tertiary pointer-events-none" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
+
+                  {/* Tag Filter Dropdown */}
+                  {showTagFilter && (
+                    <>
+                      <div 
+                        className="fixed inset-0 z-40" 
+                        onClick={() => setShowTagFilter(false)}
+                      />
+                      <div className="absolute top-full right-0 mt-2 w-64 bg-dark-card border border-dark-border rounded-xl shadow-xl z-50 p-4 animate-in fade-in zoom-in-95 duration-200">
+                        <div className="flex justify-between items-center mb-3">
+                          <h3 className="text-sm font-bold text-white">Filtrar por etiquetas</h3>
+                          {selectedTags.length > 0 && (
+                            <button 
+                              onClick={() => setSelectedTags([])}
+                              className="text-xs text-text-tertiary hover:text-brand transition-colors"
+                            >
+                              Limpiar
+                            </button>
+                          )}
+                        </div>
+                        
+                        <div className="space-y-2 max-h-64 overflow-y-auto custom-scrollbar">
+                          {tags.length === 0 ? (
+                            <p className="text-xs text-text-tertiary text-center py-4">No hay etiquetas creadas</p>
+                          ) : (
+                            tags.map(tag => (
+                              <button
+                                key={tag.id}
+                                onClick={() => {
+                                  setSelectedTags(prev => 
+                                    prev.includes(tag.id) 
+                                      ? prev.filter(id => id !== tag.id)
+                                      : [...prev, tag.id]
+                                  );
+                                }}
+                                className={`w-full text-left px-3 py-2 rounded-lg text-sm flex items-center justify-between group hover:bg-dark-surface transition-colors ${
+                                  selectedTags.includes(tag.id) ? 'bg-dark-surface' : ''
+                                }`}
+                              >
+                                <div className="flex items-center gap-2">
+                                  <div className="w-3 h-3 rounded-full" style={{ backgroundColor: tag.color }} />
+                                  <span className="text-text-primary group-hover:text-white">{tag.name}</span>
+                                </div>
+                                {selectedTags.includes(tag.id) && (
+                                  <svg className="w-4 h-4 text-brand" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 13l4 4L19 7" />
+                                  </svg>
+                                )}
+                              </button>
+                            ))
+                          )}
+                        </div>
+                      </div>
+                    </>
+                  )}
+                </div>
               </div>
               {/* Admin Toggle */}
               {isAdmin && (
@@ -267,7 +342,8 @@ function App() {
                     const matchesSearch = t.content.toLowerCase().includes(searchQuery.toLowerCase()) || 
                                           t.tags?.some((tag: Tag) => tag.name.toLowerCase().includes(searchQuery.toLowerCase()));
                     const matchesPriority = priorityFilter === "all" || t.priority === priorityFilter;
-                    return t.columnId === col.id && matchesSearch && matchesPriority;
+                    const matchesTags = selectedTags.length === 0 || t.tags?.some(tag => selectedTags.includes(tag.id));
+                    return t.columnId === col.id && matchesSearch && matchesPriority && matchesTags;
                   })}
                 />
               ))}
